@@ -3,7 +3,7 @@
 A stable, K1-series-only fork of [Guilouz's Creality Helper Script](https://github.com/Guilouz/Creality-Helper-Script)
 for rooted **Creality K1 / K1C / K1 Max** printers. Upstream has been unmaintained since May 2025.
 
-Tested on a K1C with firmware **1.3.3.46** and **1.3.5.22**.
+Tested on a K1C: read-only on firmware **1.3.3.46**, full install, restore and reboot on **1.3.5.22**.
 
 > If you don't know what rooting your printer means or how to recover it, don't use this.
 
@@ -62,7 +62,7 @@ It must live in `/usr/data/helper-script`, because macros reference that path.
 |---|---|
 | `moonraker` | Moonraker (pinned) + Nginx, LAN-only trusted clients |
 | `mainsail` | Mainsail (pinned release, sha256-verified) on port 4409 |
-| `web_port80` | Mainsail on port 80 instead of Creality's web UI |
+| `web_port80` | Mainsail on port 80 instead of Creality's web UI (on 1.3.5.x this also closes port 9999, so Creality Print/Cloud can't connect) |
 | `shell_command` | G-code shell commands (dependency of some features) |
 | `kamp` | Adaptive meshing & purging |
 | `m600` | Filament change / runout with a safe RESUME |

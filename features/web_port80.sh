@@ -2,7 +2,7 @@
 # Serve Mainsail on port 80 instead of the Creality web interface
 
 F_TITLE_web_port80="Mainsail on port 80 (replaces Creality web UI)"
-F_DESC_web_port80="Disables Creality's web-server and serves Mainsail on http://printer/"
+F_DESC_web_port80="Serves Mainsail on http://printer/. Disables Creality's web-server, which on 1.3.5.x also closes port 9999 (Creality Print / Cloud)"
 F_GROUP_web_port80="essentials"
 F_DEPS_web_port80="mainsail"
 F_KLIPPER_web_port80=0

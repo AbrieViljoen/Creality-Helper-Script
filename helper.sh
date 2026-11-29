@@ -126,7 +126,7 @@ done
 export ASSUME_YES FORCE
 
 preflight
-log "==== helper $* (v$(helper_version), fw $(firmware_version))"
+log "==== helper $* ($(helper_version), fw $(firmware_version))"
 
 [ $# -eq 0 ] && { [ -t 0 ] && menu; usage; exit 0; }
 

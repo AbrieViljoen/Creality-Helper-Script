@@ -9,7 +9,8 @@ F_KLIPPER_web_port80=0
 
 _NGINX_CONF="$USR_DATA/nginx/nginx/nginx.conf"
 
-f_web_port80_installed() { grep -q '^ *listen 80; # HS-PORT80' "$_NGINX_CONF" 2>/dev/null; }
+# Also recognises the upstream helper's "listen 80;" line
+f_web_port80_installed() { grep -qE '^ *listen 80;' "$_NGINX_CONF" 2>/dev/null; }
 
 _disable_bin() { [ -f "/usr/bin/$1" ] && mv "/usr/bin/$1" "/usr/bin/$1.disabled"; killall -q "$1"; return 0; }
 _enable_bin()  { [ -f "/usr/bin/$1.disabled" ] && mv "/usr/bin/$1.disabled" "/usr/bin/$1"; return 0; }

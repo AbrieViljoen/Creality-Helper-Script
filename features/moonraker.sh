@@ -56,6 +56,9 @@ f_moonraker_install() {
   run "Extract Nginx" tar -xzf "$HS_FILES/moonraker/nginx.tar.gz" -C "$USR_DATA"
   _head=$(git -C "$MOONRAKER_DIR/moonraker" rev-parse HEAD 2>/dev/null)
   if [ "$_head" != "$MOONRAKER_COMMIT" ]; then
+    if ! git -C "$MOONRAKER_DIR/moonraker" cat-file -e "$MOONRAKER_COMMIT^{commit}" 2>/dev/null; then
+      run "Fetch pinned Moonraker" git -C "$MOONRAKER_DIR/moonraker" fetch -q origin master
+    fi
     run "Check out pinned Moonraker" git -C "$MOONRAKER_DIR/moonraker" checkout -q "$MOONRAKER_COMMIT"
   fi
   cp "$HS_FILES/moonraker/nginx.conf" "$NGINX_DIR/nginx/nginx.conf"

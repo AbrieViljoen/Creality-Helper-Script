@@ -20,8 +20,8 @@ Tested on a K1C with firmware **1.3.3.46** and **1.3.5.22**.
 - No hidden boot service that wipes `/usr/data` when a USB stick holds a `factory_reset` file.
 
 **Fixes**
-- Moonraker is pinned to the commit bundled for the K1's Python 3.8. Upstream pulled the latest Moonraker,
-  which needs Python >= 3.10, so fresh installs broke.
+- Moonraker is pinned to v0.9.3-131, which works with the bundled Python 3.8 environment. Upstream pulled the
+  latest Moonraker, which needs Python >= 3.10, so fresh installs broke.
 - Firmware 1.3.5.x: new internal-camera service (`S59internal_camera`) restores the :8080 stream. Camera settings use
   the camera's real value ranges, so the image no longer goes black.
 - KAMP: adaptive meshes go to profile `adaptive` and no longer overwrite `default`. Explicit `BED_MESH_CALIBRATE`
@@ -82,7 +82,8 @@ It must live in `/usr/data/helper-script`, because macros reference that path.
 1. `helper snapshot`, then copy the `.tar.gz` it prints to your PC (a factory reset deletes `/usr/data`).
 2. `helper factory-reset`, flash the new firmware from USB, run the Self-Check, re-enable root.
 3. Clone the helper again, then:
-   `helper -y reinstall-all --from snapshot.tar.gz` and `helper restore-calibration snapshot.tar.gz`.
+   `helper -y reinstall-all --from snapshot.tar.gz`, `helper restore-calibration snapshot.tar.gz` and, optionally,
+   `helper restore-database snapshot.tar.gz` (Mainsail settings, print history).
 
 `restore-calibration` carries over the SAVE_CONFIG block (input shaper, PID, meshes, prtouch), gear ratios, rotation
 distances, pressure advance, motion limits, bed mesh settings, the saved Z-offset and KAMP settings. It shows what it

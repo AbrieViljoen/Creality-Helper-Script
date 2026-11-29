@@ -163,6 +163,34 @@ cmd_restore_calibration() {
   fi
 }
 
+# restore-database <snapshot.tar.gz | backup-*.tar.gz>: Moonraker DB only
+# (Mainsail settings, macros layout, print history). Configs are untouched.
+cmd_restore_database() {
+  [ -f "$1" ] || die "Usage: helper restore-database <snapshot.tar.gz | backup-*.tar.gz>"
+  [ -x "$INITD/S56moonraker_service" ] || die "Install Moonraker first"
+  _tmp="$USR_DATA/.hs-db"; rm -rf "$_tmp"; mkdir -p "$_tmp"
+  tar -C "$_tmp" -xzf "$1" 2>>"$HS_LOG" || { rm -rf "$_tmp"; die "Cannot read $1"; }
+  if ls "$_tmp"/.hs-snapshot-*/printer_data.tar >/dev/null 2>&1; then
+    tar -C "$_tmp" -xf "$_tmp"/.hs-snapshot-*/printer_data.tar database 2>>"$HS_LOG"
+  fi
+  [ -d "$_tmp/database" ] || { rm -rf "$_tmp"; die "No Moonraker database in $1"; }
+  confirm "Replace the Moonraker database with the one from $1?" || { rm -rf "$_tmp"; return 0; }
+  _svc S56moonraker_service stop
+  rm -rf "$PRINTER_DATA/database.hs-old"
+  [ -d "$PRINTER_DATA/database" ] && mv "$PRINTER_DATA/database" "$PRINTER_DATA/database.hs-old"
+  mv "$_tmp/database" "$PRINTER_DATA/database"
+  rm -rf "$_tmp"
+  _svc S56moonraker_service start
+  if wait_moonraker 90; then
+    rm -rf "$PRINTER_DATA/database.hs-old"; ok "Moonraker database restored"
+  else
+    err "Moonraker did not start; putting the previous database back"
+    _svc S56moonraker_service stop
+    rm -rf "$PRINTER_DATA/database"; mv "$PRINTER_DATA/database.hs-old" "$PRINTER_DATA/database"
+    _svc S56moonraker_service start; return 1
+  fi
+}
+
 # ------------------------------------------------------------------ health ---
 _mark() { if [ "$1" = 0 ]; then printf '%s' "${C_OK}ok${C_OFF}"; else printf '%s' "${C_ERR}$2${C_OFF}"; fi; }
 

@@ -26,6 +26,7 @@ Usage: helper [-y] <command> [args]
   restore-backup <file>       restore such a backup
   snapshot                    full pre-update snapshot (features, configs, DB)
   restore-calibration <file>  carry calibration over from a snapshot/printer.cfg
+  restore-database <file>     Moonraker DB (Mainsail settings, history) from snapshot/backup
   restart <service>           klipper | moonraker | nginx | camera
   logs-clean                  delete rotated logs
   update                      update this helper (fast-forward only)
@@ -138,6 +139,7 @@ case "$_cmd" in
   restore-backup) cmd_restore_backup "$1" ;;
   snapshot) cmd_snapshot ;;
   restore-calibration) cmd_restore_calibration "$1" ;;
+  restore-database) cmd_restore_database "$1" ;;
   restart) cmd_restart "$1" ;;
   logs-clean) cmd_logs_clean ;;
   update) cmd_update ;;

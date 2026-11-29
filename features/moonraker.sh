@@ -54,13 +54,14 @@ f_moonraker_install() {
   info "Extracting Moonraker (pinned $(printf '%.8s' "$MOONRAKER_COMMIT"))..."
   run "Extract Moonraker" tar -xzf "$HS_FILES/moonraker/moonraker.tar.gz" -C "$USR_DATA"
   run "Extract Nginx" tar -xzf "$HS_FILES/moonraker/nginx.tar.gz" -C "$USR_DATA"
-  _head=$(git -C "$MOONRAKER_DIR/moonraker" rev-parse HEAD 2>/dev/null)
-  if [ "$_head" != "$MOONRAKER_COMMIT" ]; then
-    if ! git -C "$MOONRAKER_DIR/moonraker" cat-file -e "$MOONRAKER_COMMIT^{commit}" 2>/dev/null; then
-      run "Fetch pinned Moonraker" git -C "$MOONRAKER_DIR/moonraker" fetch -q origin master
-    fi
-    run "Check out pinned Moonraker" git -C "$MOONRAKER_DIR/moonraker" checkout -q "$MOONRAKER_COMMIT"
+  if ! git -C "$MOONRAKER_DIR/moonraker" cat-file -e "$MOONRAKER_COMMIT^{commit}" 2>/dev/null || \
+     ! git -C "$MOONRAKER_DIR/moonraker" rev-parse -q --verify refs/remotes/origin/master >/dev/null; then
+    run "Fetch pinned Moonraker" git -C "$MOONRAKER_DIR/moonraker" fetch -q origin master
   fi
+  # Keep the pinned commit on branch master (a bare commit checkout shows as
+  # "detached" in Mainsail's update manager); pinned_commit stops updates.
+  run "Check out pinned Moonraker" git -C "$MOONRAKER_DIR/moonraker" checkout -q -B master "$MOONRAKER_COMMIT"
+  run "Track origin/master" git -C "$MOONRAKER_DIR/moonraker" branch -q -u origin/master master
   cp "$HS_FILES/moonraker/nginx.conf" "$NGINX_DIR/nginx/nginx.conf"
   for _s in S50nginx S56moonraker_service; do
     cp "$HS_FILES/services/$_s" "$INITD/$_s"; chmod 755 "$INITD/$_s"

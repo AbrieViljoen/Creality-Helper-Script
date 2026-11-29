@@ -208,6 +208,8 @@ cmd_health() {
     _h=$(git -C "$USR_DATA/moonraker/moonraker" rev-parse HEAD 2>/dev/null)
     [ "$_h" = "$MOONRAKER_COMMIT" ]; _r=$?
     printf '  Moonraker version  : %s %s\n' "$(printf '%.8s' "$_h")" "$(_mark $_r "NOT the pinned $(printf '%.8s' "$MOONRAKER_COMMIT")")"
+    [ "$(git -C "$USR_DATA/moonraker/moonraker" rev-parse --abbrev-ref HEAD 2>/dev/null)" != HEAD ]; _r=$?
+    printf '  Moonraker branch   : %s\n' "$(_mark $_r 'detached (reinstall: helper -f install moonraker)')"
   fi
   if [ -f "$USR_DATA/mainsail/index.html" ]; then
     f_mainsail_readable; _r=$?

@@ -3,6 +3,10 @@
 # Creality K1 series (K1, K1C, K1 Max). Run without arguments for the menu,
 # or "helper help" for the command line.
 
+# The K1's root shell has umask 077; files we create must be readable by
+# nginx (www-data) and other services.
+umask 022
+
 HELPER_SCRIPT_FOLDER="$(dirname "$(readlink -f "$0")")"
 export HELPER_SCRIPT_FOLDER
 

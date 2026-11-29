@@ -209,7 +209,10 @@ cmd_health() {
     [ "$_h" = "$MOONRAKER_COMMIT" ]; _r=$?
     printf '  Moonraker version  : %s %s\n' "$(printf '%.8s' "$_h")" "$(_mark $_r "NOT the pinned $(printf '%.8s' "$MOONRAKER_COMMIT")")"
   fi
-  [ -f "$USR_DATA/mainsail/index.html" ] && printf '  Mainsail           : %s\n' "$(f_mainsail_version)"
+  if [ -f "$USR_DATA/mainsail/index.html" ]; then
+    f_mainsail_readable; _r=$?
+    printf '  Mainsail           : %s %s\n' "$(f_mainsail_version)" "$(_mark $_r 'NOT readable by nginx (403) - reinstall: helper -f install mainsail')"
+  fi
   netstat -ltn 2>/dev/null | grep -q ':8080 '; _r=$?
   printf '  Camera :8080       : %s\n' "$(_mark $_r 'no stream')"
   _ma=$(sed -n 's/MemAvailable: *\([0-9]*\).*/\1/p' /proc/meminfo); _mt=$(sed -n 's/MemTotal: *\([0-9]*\).*/\1/p' /proc/meminfo)

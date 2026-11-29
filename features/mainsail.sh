@@ -11,6 +11,9 @@ MAINSAIL_DIR="$USR_DATA/mainsail"
 
 f_mainsail_installed() { [ -f "$MAINSAIL_DIR/index.html" ]; }
 
+# Health check helper: can nginx (www-data) read Mainsail?
+f_mainsail_readable() { [ "$(stat -c %a "$MAINSAIL_DIR" 2>/dev/null | cut -c3)" -ge 5 ] 2>/dev/null; }
+
 f_mainsail_version() {
   sed -n 's/.*"version" *: *"\([^"]*\)".*/\1/p' "$MAINSAIL_DIR/release_info.json" 2>/dev/null
 }
@@ -24,6 +27,7 @@ f_mainsail_install() {
   rm -rf "$MAINSAIL_DIR.old"
   [ -d "$MAINSAIL_DIR" ] && mv "$MAINSAIL_DIR" "$MAINSAIL_DIR.old"
   mv "$_tmp/new" "$MAINSAIL_DIR"
+  chmod -R a+rX "$MAINSAIL_DIR"   # nginx runs as www-data
   rm -rf "$_tmp" "$MAINSAIL_DIR.old"
   cfgedit ensure-block "$MOONRAKER_CFG" "update_manager mainsail" "$HS_FILES/moonraker/um-mainsail.cfg"
   restart_nginx

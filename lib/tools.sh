@@ -4,11 +4,13 @@
 HS_UI_BACKUPS="$CONFIG_DIR/helper-backups"
 
 # Options in printer.cfg that hold personal calibration and are carried over
-# by restore-calibration (section|key).
+# by restore-calibration (section|key). Keep related options together: e.g.
+# a 7x7 probe_count is only valid with algorithm: bicubic.
 CALIBRATION_OPTIONS="stepper_x|gear_ratio stepper_x|rotation_distance
 stepper_y|gear_ratio stepper_y|rotation_distance
 extruder|rotation_distance extruder|pressure_advance extruder|pressure_advance_smooth_time
 printer|max_velocity printer|max_accel printer|max_accel_to_decel printer|square_corner_velocity
+bed_mesh|algorithm bed_mesh|bicubic_tension bed_mesh|mesh_min bed_mesh|mesh_max bed_mesh|speed
 bed_mesh|probe_count bed_mesh|fade_start bed_mesh|fade_end bed_mesh|move_check_distance bed_mesh|split_delta_z"
 
 # ------------------------------------------------------------------ backup ---

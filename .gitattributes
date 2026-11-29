@@ -1,0 +1,15 @@
+# Everything runs on the printer (Linux): force LF line endings, even when
+# the repo is checked out on Windows.
+* text=auto eol=lf
+*.sh text eol=lf
+*.cfg text eol=lf
+*.py text eol=lf
+files/services/* text eol=lf
+files/fixes/supervisorctl text eol=lf
+files/fixes/sudo text eol=lf
+files/fixes/systemctl text eol=lf
+files/fixes/curl binary
+*.tar.gz binary
+*.so binary
+*.mp3 binary
+*.png binary

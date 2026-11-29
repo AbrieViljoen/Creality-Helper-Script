@@ -1,79 +1,148 @@
 #!/bin/sh
-
-set -e
-clear
+# K1 Helper Script - hardened fork of Guilouz's Creality Helper Script for the
+# Creality K1 series (K1, K1C, K1 Max). Run without arguments for the menu,
+# or "helper help" for the command line.
 
 HELPER_SCRIPT_FOLDER="$(dirname "$(readlink -f "$0")")"
-for script in "${HELPER_SCRIPT_FOLDER}/scripts/"*.sh; do . "${script}"; done
-for script in "${HELPER_SCRIPT_FOLDER}/scripts/menu/"*.sh; do . "${script}"; done
-for script in "${HELPER_SCRIPT_FOLDER}/scripts/menu/K1/"*.sh; do . "${script}"; done
-for script in "${HELPER_SCRIPT_FOLDER}/scripts/menu/3V3/"*.sh; do . "${script}"; done
-for script in "${HELPER_SCRIPT_FOLDER}/scripts/menu/3KE/"*.sh; do . "${script}"; done
-for script in "${HELPER_SCRIPT_FOLDER}/scripts/menu/10SE/"*.sh; do . "${script}"; done
-for script in "${HELPER_SCRIPT_FOLDER}/scripts/menu/E5M/"*.sh; do . "${script}"; done
+export HELPER_SCRIPT_FOLDER
 
-function update_helper_script() {
-  echo -e "${white}"
-  echo -e "Info: Updating Creality Helper Script..."
-  cd "${HELPER_SCRIPT_FOLDER}"
-  git reset --hard && git pull
-  ok_msg "Creality Helper Script has been updated!"
-  echo -e "   ${green}Please restart script to load the new version.${white}"
-  echo
-  exit 0
+. "$HELPER_SCRIPT_FOLDER/lib/common.sh"
+. "$HELPER_SCRIPT_FOLDER/lib/versions.sh"
+. "$HELPER_SCRIPT_FOLDER/lib/engine.sh"
+. "$HELPER_SCRIPT_FOLDER/lib/tools.sh"
+
+usage() {
+  cat <<EOF
+K1 Helper Script $(helper_version)
+
+Usage: helper [-y] <command> [args]
+
+  status                      features and their state
+  health                      services, versions, memory, logs, warnings
+  install <feature...>        install features (dependencies come first)
+  remove <feature...>         remove features
+  reinstall-all [--from F]    install a saved feature set (snapshot or list)
+  backup [--quiet]            config + Moonraker DB -> config/helper-backups
+  restore-backup <file>       restore such a backup
+  snapshot                    full pre-update snapshot (features, configs, DB)
+  restore-calibration <file>  carry calibration over from a snapshot/printer.cfg
+  restart <service>           klipper | moonraker | nginx | camera
+  logs-clean                  delete rotated logs
+  update                      update this helper (fast-forward only)
+  factory-reset               wipe /usr/data (asks you to type RESET)
+  help                        this text
+
+  -y   answer yes to all questions (non-interactive)
+
+Features: $(echo $FEATURES)
+EOF
 }
 
-function update_available() {
-  [[ ! -d "${HELPER_SCRIPT_FOLDER}/.git" ]] && return
-  local remote current
-  cd "${HELPER_SCRIPT_FOLDER}"
-  ! git branch -a | grep -q "\* main" && return
-  git fetch -q > /dev/null 2>&1
-  remote=$(git rev-parse --short=8 FETCH_HEAD)
-  current=$(git rev-parse --short=8 HEAD)
-  if [[ ${remote} != "${current}" ]]; then
-    echo "true"
+preflight() {
+  [ "$(id -u)" = 0 ] || die "Run as root"
+  [ -x "$KLIPPY_PY" ] || die "Klipper's Python ($KLIPPY_PY) not found - is this a Creality K1?"
+  is_k1_series || die "This fork supports the Creality K1 series only"
+  mkdir -p "$HS_DATA" 2>/dev/null
+  if [ "$HELPER_SCRIPT_FOLDER" != "/usr/data/helper-script" ]; then
+    warn "Expected at /usr/data/helper-script (macros reference that path); running from $HELPER_SCRIPT_FOLDER"
   fi
+  _fw=$(firmware_version)
+  case " $TESTED_FIRMWARE " in
+    *" $_fw "*) : ;;
+    *) warn "Firmware $_fw has not been tested with this helper (tested: $TESTED_FIRMWARE)" ;;
+  esac
+  [ -L /usr/bin/helper ] || ln -sf "$HELPER_SCRIPT_FOLDER/helper.sh" /usr/bin/helper 2>/dev/null
+  chmod 755 "$HELPER_SCRIPT_FOLDER/helper.sh" "$CURL" 2>/dev/null
 }
 
-function update_menu() {
-  local update_available=$(update_available)
-  if [[ "$update_available" == "true" ]]; then
-    top_line
-    title "A new script version is available!" "${green}"
-    inner_line
-    hr
-    echo -e " │ ${cyan}It's recommended to keep script up to date. Updates usually    ${white}│"
-    echo -e " │ ${cyan}contain bug fixes, important changes or new features.          ${white}│"
-    echo -e " │ ${cyan}Please consider updating!                                      ${white}│"
-    hr 
-    echo -e " │ See changelog here: ${yellow}https://tinyurl.com/3sf3bzck               ${white}│"
-    hr
-    bottom_line
-    local yn
-    while true; do
-      read -p " Do you want to update now? (${yellow}y${white}/${yellow}n${white}): ${yellow}" yn
-      case "${yn}" in
-        Y|y)
-          run "update_helper_script"
-          if [ ! -x "$HELPER_SCRIPT_FOLDER"/helper.sh ]; then
-            chmod +x "$HELPER_SCRIPT_FOLDER"/helper.sh >/dev/null 2>&1
-          fi
-          break;;
-        N|n)
-          break;;
-        *)
-          error_msg "Please select a correct choice!";;
-      esac
-    done
-  fi
+# --------------------------------------------------------------------- menu ---
+pause() { printf '%s' "${C_DIM}Press Enter...${C_OFF}"; read -r _x; }
+
+pick_features() {
+  # $1 = install|remove ; prints numbered list, returns chosen ids
+  _i=0
+  for _x in $FEATURES; do
+    _i=$((_i + 1))
+    if is_installed "$_x"; then _s="${C_OK}[installed]${C_OFF}"; else _s="           "; fi
+    printf ' %2d) %s %s\n' "$_i" "$_s" "$(meta TITLE "$_x")" >&2
+  done
+  printf '%s' "Numbers to $1 (e.g. '3 5 7'), Enter to go back: " >&2
+  read -r _sel
+  for _n in $_sel; do
+    _j=0
+    for _x in $FEATURES; do _j=$((_j + 1)); [ "$_j" = "$_n" ] && printf '%s ' "$_x"; done
+  done
 }
 
-if [ ! -L /usr/bin/helper ]; then
-  ln -sf "$HELPER_SCRIPT_FOLDER"/helper.sh /usr/bin/helper > /dev/null 2>&1
-fi
-rm -rf /root/.cache
-set_paths
-set_permissions
-update_menu
-main_menu
+menu() {
+  while :; do
+    clear 2>/dev/null
+    echo "${C_HI}K1 Helper Script${C_OFF}  $(helper_version)   fw $(firmware_version)   $(ip_address)"
+    echo
+    echo "  1) Status and health check"
+    echo "  2) Install features"
+    echo "  3) Remove features"
+    echo "  4) Backup config + database"
+    echo "  5) Snapshot before a firmware update"
+    echo "  6) Reinstall saved feature set"
+    echo "  7) Restore calibration from snapshot"
+    echo "  8) Restart a service"
+    echo "  9) Clean old logs"
+    echo " 10) Update helper"
+    echo " 11) Factory reset"
+    echo "  q) Quit"
+    printf '%s' "Choice: "
+    read -r _c || exit 0
+    case "$_c" in
+      1) cmd_health; pause ;;
+      2) _ids=$(pick_features install); for _f in $_ids; do install_feature "$_f"; done; [ -n "$_ids" ] && pause ;;
+      3) _ids=$(pick_features remove); for _f in $_ids; do remove_feature "$_f"; done; [ -n "$_ids" ] && pause ;;
+      4) cmd_backup; pause ;;
+      5) cmd_snapshot >/dev/null; pause ;;
+      6) printf 'Snapshot or list file (Enter = saved list): '; read -r _p; cmd_reinstall_all "$_p"; pause ;;
+      7) printf 'Snapshot .tar.gz or old printer.cfg: '; read -r _p; cmd_restore_calibration "$_p"; pause ;;
+      8) printf 'klipper / moonraker / nginx / camera: '; read -r _p; cmd_restart "$_p"; pause ;;
+      9) cmd_logs_clean; pause ;;
+      10) cmd_update; pause ;;
+      11) cmd_factory_reset; pause ;;
+      q|Q) exit 0 ;;
+    esac
+  done
+}
+
+# ---------------------------------------------------------------------- main ---
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -y|--yes) ASSUME_YES=1; shift ;;
+    -f|--force) FORCE=1; shift ;;
+    *) break ;;
+  esac
+done
+export ASSUME_YES FORCE
+
+preflight
+log "==== helper $* (v$(helper_version), fw $(firmware_version))"
+
+[ $# -eq 0 ] && { [ -t 0 ] && menu; usage; exit 0; }
+
+_cmd=$1; shift
+case "$_cmd" in
+  status) feature_status ;;
+  health) cmd_health ;;
+  install) [ $# -gt 0 ] || die "Usage: helper install <feature...>"
+    _rc=0; for _f in "$@"; do install_feature "$_f" || _rc=1; done; exit $_rc ;;
+  remove) [ $# -gt 0 ] || die "Usage: helper remove <feature...>"
+    _rc=0; for _f in "$@"; do remove_feature "$_f" || _rc=1; done; exit $_rc ;;
+  reinstall-all) [ "$1" = "--from" ] && shift; cmd_reinstall_all "$1" ;;
+  backup) [ "$1" = "--quiet" ] && ASSUME_YES=1; cmd_backup ;;
+  restore-backup) cmd_restore_backup "$1" ;;
+  snapshot) cmd_snapshot ;;
+  restore-calibration) cmd_restore_calibration "$1" ;;
+  restart) cmd_restart "$1" ;;
+  logs-clean) cmd_logs_clean ;;
+  update) cmd_update ;;
+  factory-reset) cmd_factory_reset ;;
+  version) helper_version ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 1 ;;
+esac

@@ -46,12 +46,12 @@ die()   { err "$*"; exit 1; }
 # Run a command, logging its output. Shows the log tail on failure.
 # usage: run "description" cmd args...
 run() {
+  local _desc _rc
   _desc=$1; shift
   log "RUN   $_desc: $*"
-  if "$@" >> "$HS_LOG" 2>&1; then
-    return 0
-  fi
+  "$@" >> "$HS_LOG" 2>&1
   _rc=$?
+  [ $_rc -eq 0 ] && return 0
   err "$_desc failed (exit $_rc). Last log lines:"
   tail -n 15 "$HS_LOG" | sed 's/^/    /' >&2
   return $_rc
@@ -60,6 +60,7 @@ run() {
 # ---------------------------------------------------------------- prompts ---
 # confirm "question" -> 0 for yes. Honours ASSUME_YES=1 (CLI -y).
 confirm() {
+  local _ans
   [ "$ASSUME_YES" = 1 ] && return 0
   while :; do
     printf '%s' "${C_WARN}? $1 [y/n]: ${C_OFF}"
@@ -92,6 +93,7 @@ is_k1_series() {
 }
 
 ip_address() {
+  local _if _ip
   for _if in eth0 wlan0; do
     _ip=$(ip -4 addr show "$_if" 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -n 1)
     [ -n "$_ip" ] && { echo "$_ip"; return 0; }
@@ -108,7 +110,7 @@ restart_moonraker() { _svc S56moonraker_service stop; _wait_pid_gone /var/run/mo
 restart_klipper_svc() { _svc S55klipper_service restart; }
 
 _wait_pid_gone() {
-  _i=0
+  local _i=0
   while [ -f "$1" ] && kill -0 "$(cat "$1" 2>/dev/null)" 2>/dev/null && [ $_i -lt "$2" ]; do
     sleep 1; _i=$((_i + 1))
   done
@@ -127,6 +129,7 @@ require_not_printing() {
 # ---------------------------------------------------------------- backups ---
 # cfg_backup <label> -> backs up user configs; prints the backup dir.
 cfg_backup() {
+  local _dir _f _old
   _dir="$HS_CFG_BACKUPS/$(date +%Y%m%d-%H%M%S)-$1"
   mkdir -p "$_dir" || return 1
   for _f in printer.cfg gcode_macro.cfg printer_params.cfg moonraker.conf; do
@@ -141,6 +144,7 @@ cfg_backup() {
 }
 
 cfg_restore() {
+  local _f
   [ -d "$1" ] || return 1
   for _f in printer.cfg gcode_macro.cfg printer_params.cfg moonraker.conf; do
     [ -f "$1/$_f" ] && cp -p "$1/$_f" "$CONFIG_DIR/$_f"
@@ -159,18 +163,19 @@ state_list()   { [ -f "$HS_FEATURES_FILE" ] && cat "$HS_FEATURES_FILE"; return 0
 # ---------------------------------------------------------------- downloads ---
 # fetch_verified <url> <sha256> <dest>: download to a temp file, verify, move.
 fetch_verified() {
-  _tmp="$USR_DATA/.hs-dl.$$"
-  rm -f "$_tmp"
-  if ! run "Download $1" "$CURL" -fsSL --retry 3 --connect-timeout 20 -o "$_tmp" "$1"; then
-    rm -f "$_tmp"; return 1
+  local _dl _got
+  _dl="$USR_DATA/.hs-dl.$$"
+  rm -f "$_dl"
+  if ! run "Download $1" "$CURL" -fsSL --retry 3 --connect-timeout 20 -o "$_dl" "$1"; then
+    rm -f "$_dl"; return 1
   fi
-  _got=$(sha256sum "$_tmp" | cut -d' ' -f1)
+  _got=$(sha256sum "$_dl" | cut -d' ' -f1)
   if [ "$_got" != "$2" ]; then
-    rm -f "$_tmp"
+    rm -f "$_dl"
     err "Checksum mismatch for $1 (got $_got)"
     return 1
   fi
-  mv "$_tmp" "$3"
+  mv "$_dl" "$3"
 }
 
 # ---------------------------------------------------------------- linking ---

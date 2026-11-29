@@ -20,6 +20,7 @@ for _f in "$HELPER_SCRIPT_FOLDER"/features/*.sh; do . "$_f"; done
 meta() { eval "printf '%s' \"\${F_$1_$2}\""; }   # meta TITLE id
 
 feature_exists() {
+  local _x
   for _x in $FEATURES; do [ "$_x" = "$1" ] && return 0; done
   return 1
 }
@@ -33,6 +34,7 @@ feature_supported() {
 
 # Installed features that list $1 as dependency
 dependents_of() {
+  local _x
   for _x in $FEATURES; do
     case " $(meta DEPS "$_x") " in
       *" $1 "*) is_installed "$_x" && printf '%s ' "$_x" ;;
@@ -143,6 +145,7 @@ remove_feature() {
 
 # Print feature table: id, status, title
 feature_status() {
+  local _x _s
   for _x in $FEATURES; do
     if is_installed "$_x"; then _s="${C_OK}installed${C_OFF}"
     elif ! feature_supported "$_x" >/dev/null 2>&1; then _s="${C_DIM}n/a${C_OFF}      "

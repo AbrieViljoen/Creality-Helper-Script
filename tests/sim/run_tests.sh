@@ -71,5 +71,19 @@ t "internal camera n/a on 1.3.3.46"     "sed -i 's/1.3.5.22/1.3.3.46/' /usr/data
 # legacy (upstream helper) commented section can be re-enabled
 t "legacy section re-enable"            "printf '[a]\nx: 1\n\n#[gcode_macro RESUME]\n#gcode:\n#  G1\n\n[b]\n' > /tmp/l.cfg && /usr/share/klippy-env/bin/python /usr/data/helper-script/lib/cfgedit.py enable-section /tmp/l.cfg 'gcode_macro RESUME' && grep -q '^\[gcode_macro RESUME\]' /tmp/l.cfg && grep -q '^  G1' /tmp/l.cfg"
 
+# regression: helpers must not clobber the caller's variables (mainsail bug)
+cat > /tmp/fv.sh <<'EOS'
+HELPER_SCRIPT_FOLDER=/usr/data/helper-script
+. $HELPER_SCRIPT_FOLDER/lib/common.sh
+echo hello > /tmp/fv-src
+SHA=$(sha256sum /tmp/fv-src | cut -d' ' -f1)
+_tmp=/tmp/caller-dir; _dir=keep; _desc=keep2
+fetch_verified file:///tmp/fv-src "$SHA" /tmp/fv-dst || exit 1
+[ "$_tmp" = /tmp/caller-dir ] && [ "$_dir" = keep ] && [ "$_desc" = keep2 ] && cmp /tmp/fv-src /tmp/fv-dst || exit 1
+! fetch_verified file:///tmp/fv-src 0000 /tmp/fv-dst2 && [ ! -e /tmp/fv-dst2 ]
+EOS
+t "fetch_verified keeps caller vars, rejects bad checksum" "busybox sh /tmp/fv.sh"
+t "run() reports the real exit code"   "busybox sh -c '. /usr/data/helper-script/lib/common.sh; run x sh -c \"exit 3\"; [ \$? -eq 3 ]'"
+
 echo "passed $PASS, failed $FAIL"
 [ $FAIL -eq 0 ]

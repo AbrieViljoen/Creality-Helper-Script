@@ -106,9 +106,9 @@ cmd_reinstall_all() {
   confirm "Install all of them?" || return 0
   _fail=""
   # install in registry order so dependencies come first
-  for _x in $FEATURES; do
-    echo "$_list" | grep -qx "$_x" || continue
-    ASSUME_YES=1 install_feature "$_x" || _fail="$_fail $_x"
+  for _ra in $FEATURES; do
+    echo "$_list" | grep -qx "$_ra" || continue
+    ASSUME_YES=1 install_feature "$_ra" || _fail="$_fail $_ra"
   done
   [ -z "$_fail" ] && ok "All features installed" || { err "Failed:$_fail"; return 1; }
 }

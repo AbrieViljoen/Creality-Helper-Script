@@ -12,7 +12,7 @@ if [ -t 1 ]; then  # colorize only if we're on a terminal
 fi
 
 get_services() {
-  moonraker_pid="$(cat /var/run/moonraker.pid)"
+  moonraker_pid="$(cat /var/run/moonraker.pid 2>/dev/null)"
   # if moonraker is running, get its config directory from its command line
   if [ -f /var/run/moonraker.pid ] && [ -d /proc/"$moonraker_pid" ] ; then
     cmdline="$(tr '\0' '\n' < /proc/"$moonraker_pid"/cmdline)"
@@ -45,7 +45,7 @@ is_running() {
   fi
 
   # Fallback to using pidof in case the service doesn't use pid files
-  if pidof "$service" &>/dev/null; then
+  if pidof "$service"  >/dev/null 2>&1; then
       return 0  # Running
   fi
   return 1  # Not running

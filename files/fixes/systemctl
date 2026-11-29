@@ -1,7 +1,7 @@
 #!/bin/sh
-
-if [ "$1" == "reboot" ]; then
-  /sbin/reboot
-elif [ "$1" == "poweroff" ]; then
-  /sbin/poweroff
-fi
+# Minimal systemctl shim for Moonraker's machine controls on the K1.
+case "$1" in
+  reboot) /sbin/reboot ;;
+  poweroff) /sbin/poweroff ;;
+esac
+exit 0

@@ -1,2 +1,4 @@
 #!/bin/sh
-exec $*
+# Minimal sudo shim for Moonraker on the K1 (everything already runs as root).
+[ "$1" = "-S" ] && shift
+exec "$@"

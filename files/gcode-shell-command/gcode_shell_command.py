@@ -31,8 +31,8 @@ class ShellCommand:
         try:
             data = os.read(self.proc_fd, 4096)
         except Exception:
-            pass
-        data = self.partial_output + data.decode()
+            return
+        data = self.partial_output + data.decode('utf-8', 'replace')
         if '\n' not in data:
             self.partial_output = data
             return

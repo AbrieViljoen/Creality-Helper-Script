@@ -7,7 +7,7 @@
 factory_reset() {
     /usr/bin/mcu_reset.sh >/dev/null 2>&1
     ACTION=stop /usr/bin/auto_uvc.sh >/dev/null 2>&1
-    echo "Info: Factory reset was executed successfully, the printer will restart..."
+    echo "Info: Factory reset in progress, the printer will restart..."
     /etc/init.d/rcK >/dev/null 2>&1
     /usr/bin/find /overlay/upper/ \
         -path '/overlay/upper/etc/dropbear' -prune -o \
@@ -42,7 +42,10 @@ case "$1" in
 		if [ $? -eq 0 ] && [ "x$FLAG_FILE" != "x" ]; then
 		    FLAG_FILE=$(echo $FLAG_FILE | awk '{print $1}')
 			echo "Info: Executing factory reset..."
-			mv "$FLAG_FILE" "${FLAG_FILE}.old" >/dev/null 2>&1
+			if ! mv "$FLAG_FILE" "${FLAG_FILE}.old" >/dev/null 2>&1; then
+				echo "Error: cannot rename $FLAG_FILE (read-only USB drive?), not resetting"
+				exit 1
+			fi
 			factory_reset
 		else
             echo "Info: No 'factory_reset' file found on the USB drive!"

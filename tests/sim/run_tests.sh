@@ -18,6 +18,7 @@ t "all reported installed"              "for f in $KLIPPER_FEATURES shell_comman
 t "fake Klipper accepts the result"     "grep -q ready /tmp/fake_klippy_state"
 t "includes in install order"           "grep -n 'include Helper-Script' $C/printer.cfg | head -1 | grep -q KAMP"
 t "install is idempotent"               "cp $C/printer.cfg /tmp/p1; $H -y install kamp m600 && cmp $C/printer.cfg /tmp/p1"
+t "fans control leaves the monitored mainboard fan alone" "! grep -q soc_fan $C/Helper-Script/fans-control.cfg && grep -q '^pins: PC0, PC5$' $C/Helper-Script/fans-control.cfg"
 t "camera settings: nebula profile"     "grep -q 'min=50' $C/Helper-Script/camera-settings.cfg"
 t "remove refuses with dependents"      "! $H -y remove shell_command"
 t "snapshot"                            "$H snapshot > /tmp/snap.out && ls /usr/data/helper-script-backup/snapshots/*.tar.gz"

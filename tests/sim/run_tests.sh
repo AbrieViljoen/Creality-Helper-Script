@@ -59,7 +59,8 @@ max_accel: 9000
 #*# shaper_freq_x = 61.0
 EOC
 t "restore-calibration"                 "$H -y restore-calibration /tmp/old_printer.cfg"
-t "calibration values applied"          "grep -q '^gear_ratio: 1.008724468:1' $C/printer.cfg && grep -q '^pressure_advance: 0.022' $C/printer.cfg && grep -q 'shaper_freq_x = 61.0' $C/printer.cfg"
+t "calibration values applied"          "grep -q '^pressure_advance: 0.022' $C/printer.cfg && grep -q 'shaper_freq_x = 61.0' $C/printer.cfg"
+t "CoreXY gear ratios not carried over" "! grep -q '^gear_ratio: 1.008724468' $C/printer.cfg"
 
 # refuse while printing
 echo printing > /tmp/fake_print_state

@@ -6,8 +6,10 @@ HS_UI_BACKUPS="$CONFIG_DIR/helper-backups"
 # Options in printer.cfg that hold personal calibration and are carried over
 # by restore-calibration (section|key). Keep related options together: e.g.
 # a 7x7 probe_count is only valid with algorithm: bicubic.
-CALIBRATION_OPTIONS="stepper_x|gear_ratio stepper_x|rotation_distance
-stepper_y|gear_ratio stepper_y|rotation_distance
+# stepper_x/y gear_ratio is deliberately NOT carried over: on CoreXY each motor
+# drives a diagonal, so per-motor ratios cause skew. Use skew_correction
+# (machine) and filament shrinkage (size) instead.
+CALIBRATION_OPTIONS="stepper_x|rotation_distance stepper_y|rotation_distance
 extruder|rotation_distance extruder|pressure_advance extruder|pressure_advance_smooth_time
 printer|max_velocity printer|max_accel printer|max_accel_to_decel printer|square_corner_velocity
 bed_mesh|algorithm bed_mesh|bicubic_tension bed_mesh|mesh_min bed_mesh|mesh_max bed_mesh|speed
@@ -151,6 +153,12 @@ cmd_restore_calibration() {
       warn "Section [$_s] not found in current printer.cfg, skipped $_k"
   done
   cfgedit saveconfig-restore "$PRINTER_CFG" "$_old/printer.cfg"
+  # saved skew profiles live in SAVE_CONFIG but need the [skew_correction] section
+  if cfgedit has-section "$_old/printer.cfg" skew_correction; then
+    printf '[skew_correction]\n' > "$USR_DATA/.hs-skew.cfg"
+    cfgedit ensure-block "$PRINTER_CFG" skew_correction "$USR_DATA/.hs-skew.cfg"
+    rm -f "$USR_DATA/.hs-skew.cfg"
+  fi
   if [ -f "$_old/Helper-Script/variables.cfg" ]; then mkdir -p "$HS_CONFIG"; cp "$_old/Helper-Script/variables.cfg" "$HS_CONFIG/"; fi
   if [ -f "$_old/Helper-Script/KAMP/KAMP_Settings.cfg" ] && [ -d "$HS_CONFIG/KAMP" ]; then
     cp "$_old/Helper-Script/KAMP/KAMP_Settings.cfg" "$HS_CONFIG/KAMP/KAMP_Settings.cfg"
